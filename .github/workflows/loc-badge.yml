@@ -42,6 +42,11 @@ permissions:
 jobs:
   update-badge:
     runs-on: ubuntu-latest
+    # 同じ repo で 2 つの run (cron と手動など) が同時に走ると、同じバッジのファイルを書いて push の取り込みが衝突する。
+    # 呼び出し側の repo ごとに直列にする (reusable workflow の中の github.repository は呼び出し側の repo)。
+    concurrency:
+      group: loc-badge-${{ github.repository }}
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
 
@@ -68,4 +73,14 @@ jobs:
           git add "${{ inputs.badge_path }}"
           git diff --cached --quiet && echo "No changes" && exit 0
           git commit -m "chore: update LOC badge"
-          git push
+          # run の途中で呼び出し側の repo に別の commit が push されると弾かれるので、取り込んでから push し直す。
+          # バッジのファイルを書くのはこの workflow だけで、上の concurrency で同じ repo の run は同時に走らない。
+          for attempt in 1 2 3; do
+            if git push; then
+              exit 0
+            fi
+            echo "push rejected (attempt $attempt); rebasing onto origin"
+            git pull --rebase
+          done
+          echo "push failed after 3 attempts" >&2
+          exit 1

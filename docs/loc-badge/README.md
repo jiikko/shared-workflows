@@ -20,4 +20,4 @@
 
 1. `cloc` でコード行数をカウント（コメント・空行は除外）
 2. shields.io 風の SVG バッジを生成
-3. 変更があればコミット & push
+3. 変更があればコミット & push。push が弾かれたら (run の途中で別の commit が push された)、取り込んでから 3 回まで push し直す。同じ repo の run は同時に走らない (`concurrency`)
